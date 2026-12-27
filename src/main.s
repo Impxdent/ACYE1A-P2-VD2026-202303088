@@ -8,7 +8,7 @@ msg_bye:        .asciz "Saliendo del programa...\n"
 
 .bss
 .align 4
-.equ MAX_IMG_SIZE, 10485760   // 10 MB
+.equ MAX_IMG_SIZE, 16777216   // 10 MB
 img_src:        .space MAX_IMG_SIZE
 img_dst:        .space MAX_IMG_SIZE
 path_in:        .space 512

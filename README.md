@@ -13,7 +13,7 @@ El código está estructurado en módulos independientes que cumplen con la conv
 
 | Archivo | Responsabilidad |
 | :--- | :--- |
-| `src/main.s` | Punto de entrada (`_start`), buffers en `.bss` (10 MB src/dst) y menú interactivo de 6 opciones. |
+| `src/main.s` | Punto de entrada (`_start`), buffers en `.bss` (16 MB src/dst) y menú interactivo de 6 opciones. |
 | `src/bmp.s` | Apertura (`openat`), validación de firma `"BM"`, 24 bpp, compresión `0`, dimensiones y escritura de nuevos archivos. |
 | `src/filtros.s` | Implementación de **Sepia**, **Escala de Grises** y **Negativo**, incluyendo *clamping* a `[0, 255]` y detalle del primer píxel. |
 | `src/esteganografia.s` | Ocultamiento y extracción LSB saltando el *padding* de cada fila, validación de capacidad y terminador nulo `0x00`. |

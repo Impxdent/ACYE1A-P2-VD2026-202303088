@@ -4,6 +4,10 @@ msg_ok_hide:    .asciz "Mensaje ocultado correctamente en el buffer.\n"
 msg_extracted:  .asciz "Mensaje extraido: "
 msg_no_msg:     .asciz "Error: No se encontro un mensaje valido (sin terminador nulo en 100 caracteres).\n"
 msg_nl:         .asciz "\n"
+msg_segunda:    .asciz "Segunda letra: \""
+msg_q_arrow:    .asciz "\" > "
+msg_arrow:      .asciz " > "
+msg_dash:       .asciz "-----------------\n"
 
 .text
 .align 2
@@ -73,6 +77,42 @@ hide_char_loop:
 3:
     mov w11, #0             // byte nulo '\0'
 4:
+    // Si es el segundo carácter (x9 == 1) y no es '\0', imprimir encabezado
+    cmp x9, #1
+    bne 5f
+    cmp x9, x23
+    bge 5f
+
+    stp x9, x10, [sp, #-32]!
+    stp x11, x12, [sp, #16]
+
+    ldr x0, =msg_segunda
+    bl print_str
+
+    // Imprimir el carácter literal (w11) con write(1, &char, 1)
+    sub sp, sp, #16
+    strb w11, [sp]
+    mov x0, #1
+    mov x1, sp
+    mov x2, #1
+    mov x8, #64
+    svc #0
+    add sp, sp, #16
+
+    ldr x0, =msg_q_arrow
+    bl print_str
+
+    // Releer w11 desde [sp, #16] y mostrar en binario de 8 bits
+    ldr w0, [sp, #16]
+    bl print_bin8
+
+    ldr x0, =msg_nl
+    bl print_str
+
+    ldp x11, x12, [sp, #16]
+    ldp x9, x10, [sp], #32
+
+5:
     mov x12, #0             // bit index (0..7)
 hide_bit_loop:
     cmp x12, #8
@@ -85,13 +125,52 @@ hide_bit_loop:
     add x15, x15, x14
     add x15, x15, x24       // offset en dst
 
-    ldrb w16, [x20, x15]
+    ldrb w16, [x20, x15]    // byte original
+    mov w6, w16             // respaldar byte original para imprimir
     and w16, w16, #0xFE     // limpiar LSB
     lsr w17, w11, w12       // bit deseado en posición 0
     and w17, w17, #1
-    orr w16, w16, w17       // insertar bit
+    orr w16, w16, w17       // insertar bit (byte modificado)
     strb w16, [x20, x15]
 
+    // Imprimir traza si es el segundo carácter (x9 == 1) y no es '\0'
+    cmp x9, #1
+    bne 6f
+    cmp x9, x23
+    bge 6f
+
+    stp x9, x10, [sp, #-48]!
+    stp x11, x12, [sp, #16]
+    stp x6, x16, [sp, #32]
+
+    mov w0, w6
+    bl print_bin8
+
+    ldr x0, =msg_arrow
+    bl print_str
+
+    ldr w0, [sp, #40]       // w16 guardado en [sp + 32 + 8]
+    bl print_bin8
+
+    ldr x0, =msg_nl
+    bl print_str
+
+    // Separador cada 3 bytes (después de bit 2 y bit 5)
+    ldr x12, [sp, #24]
+    cmp x12, #2
+    beq 7f
+    cmp x12, #5
+    beq 7f
+    b 8f
+7:
+    ldr x0, =msg_dash
+    bl print_str
+8:
+    ldp x6, x16, [sp, #32]
+    ldp x11, x12, [sp, #16]
+    ldp x9, x10, [sp], #48
+
+6:
     add x10, x10, #1
     add x12, x12, #1
     b hide_bit_loop
@@ -199,4 +278,34 @@ ext_exit:
     ldp x21, x22, [sp, #32]
     ldp x19, x20, [sp, #16]
     ldp x29, x30, [sp], #96
+    ret
+
+// Entrada: w0 = byte (0..255)
+print_bin8:
+    stp x29, x30, [sp, #-32]!
+    mov x29, sp
+    str x19, [sp, #16]
+    mov w19, w0
+
+    mov x2, #7              // desde bit 7 hasta bit 0
+    sub sp, sp, #16         // buffer temporal de 8 bytes en el stack
+    mov x3, sp
+1:
+    lsr w4, w19, w2
+    and w4, w4, #1
+    add w4, w4, #'0'
+    strb w4, [x3], #1
+    subs x2, x2, #1
+    b.ge 1b
+
+    // write(1, sp, 8)
+    mov x0, #1
+    mov x1, sp
+    mov x2, #8
+    mov x8, #64
+    svc #0
+
+    add sp, sp, #16
+    ldr x19, [sp, #16]
+    ldp x29, x30, [sp], #32
     ret
