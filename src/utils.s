@@ -1,136 +1,118 @@
 .text
 .align 2
-
 .global print_str
 .global print_int
 .global read_line
 .global str_len
 .global str_copy
 
-// ==========================================================
-// print_str: Imprime una cadena terminada en '\0'
-// Entrada: x0 = dirección de la cadena
-// ==========================================================
+// imprime una cadena terminada en '\0'
+// recibe: x0=direccion de la cadena
 print_str:
     stp x29, x30, [sp, #-32]!
     mov x29, sp
     str x19, [sp, #16]
-
-    mov x19, x0             // Guardar puntero
-    bl str_len              // x0 = longitud
-    mov x2, x0              // x2 = longitud
-    mov x1, x19             // x1 = buffer
-    mov x0, #1              // fd = stdout
+    mov x19, x0             // guarda puntero
+    bl str_len
+    mov x2, x0              // largo
+    mov x1, x19             // buffer
+    mov x0, #1              // stdout
     mov x8, #64             // syscall write
     svc #0
-
     ldr x19, [sp, #16]
     ldp x29, x30, [sp], #32
     ret
 
-// ==========================================================
-// str_len: Calcula la longitud de una cadena terminada en '\0'
-// Entrada: x0 = dirección de la cadena
-// Salida:  x0 = longitud (sin contar '\0')
-// ==========================================================
+// saca el largo de una cadena sin contar '\0'
+// recibe: x0=direccion de la cadena
+// devuelve: x0=largo
 str_len:
     mov x1, x0
-1:
+len_loop:
     ldrb w2, [x1], #1
-    cbnz w2, 1b
+    cbnz w2, len_loop
     sub x0, x1, x0
     sub x0, x0, #1
     ret
 
-// ==========================================================
-// str_copy: Copia una cadena terminada en '\0'
-// Entrada: x0 = destino, x1 = origen
-// ==========================================================
+// copia una cadena terminada en '\0'
+// recibe: x0=destino, x1=origen
 str_copy:
-1:
+copy_loop:
     ldrb w2, [x1], #1
     strb w2, [x0], #1
-    cbnz w2, 1b
+    cbnz w2, copy_loop
     ret
 
-// ==========================================================
-// read_line: Lee desde stdin y reemplaza '\n' (0x0A) por '\0'
-// Entrada: x0 = buffer destino, x1 = tamaño máximo
-// Salida:  x0 = longitud leída (sin '\n')
-// ==========================================================
+// lee desde stdin y cambia salto de linea por '\0'
+// recibe: x0=buffer destino, x1=max bytes
+// devuelve: x0=largo leido
 read_line:
     stp x29, x30, [sp, #-32]!
     mov x29, sp
     stp x19, x20, [sp, #16]
-
-    mov x19, x0             // x19 = buffer
-    mov x2, x1              // x2 = max bytes
-    mov x1, x0              // x1 = buffer
-    mov x0, #0              // fd = stdin
+    mov x19, x0             // buffer
+    mov x2, x1              // max bytes
+    mov x1, x0              // buffer
+    mov x0, #0              // stdin
     mov x8, #63             // syscall read
     svc #0
-
     cmp x0, #0
-    ble 3f
-
-    mov x20, #0             // índice
-1:
+    ble read_end
+    mov x20, #0             // indice
+read_loop:
     cmp x20, x0
-    bge 2f
+    bge read_put_null
     ldrb w3, [x19, x20]
     cmp w3, #0x0A           // '\n'
-    beq 2f
+    beq read_put_null
     cmp w3, #0x0D           // '\r'
-    beq 2f
+    beq read_put_null
     add x20, x20, #1
-    b 1b
-2:
-    strb wzr, [x19, x20]    // Poner '\0'
-    mov x0, x20             // Retornar longitud
-3:
+    b read_loop
+read_put_null:
+    strb wzr, [x19, x20]    // cierra cadena con '\0'
+    mov x0, x20             // devuelve largo
+read_end:
     ldp x19, x20, [sp, #16]
     ldp x29, x30, [sp], #32
     ret
 
-// ==========================================================
-// print_int: Imprime un entero con signo de 64 bits en decimal
-// Entrada: x0 = número entero
-// ==========================================================
+// imprime un entero con signo de 64 bits en decimal
+// recibe: x0=numero
 print_int:
     stp x29, x30, [sp, #-64]!
     mov x29, sp
-    add x9, sp, #48         // Fin del buffer temporal en el stack
-    strb wzr, [x9]          // Terminador nulo
-
-    mov x10, #0             // Bandera negativo
+    add x9, sp, #48         // fin del buffer en stack
+    strb wzr, [x9]          // terminador nulo
+    mov x10, #0             // bandera negativo
     cmp x0, #0
-    bge 1f
+    bge int_positive
     mov x10, #1
     neg x0, x0
-1:
+int_positive:
     mov x11, #10
-    cbz x0, 3f
-2:
+    cbz x0, int_zero
+int_loop:
     udiv x12, x0, x11
-    msub x13, x12, x11, x0  // residuo = x0 - x12*10
+    msub x13, x12, x11, x0  // residuo = x0 - x12 * 10
     add w13, w13, #'0'
     sub x9, x9, #1
     strb w13, [x9]
     mov x0, x12
-    cbnz x0, 2b
-    b 4f
-3:
+    cbnz x0, int_loop
+    b int_sign
+int_zero:
     mov w13, #'0'
     sub x9, x9, #1
     strb w13, [x9]
-4:
-    cbz x10, 5f
+int_sign:
+    cbz x10, int_print
     mov w13, #'-'
     sub x9, x9, #1
     strb w13, [x9]
-5:
+int_print:
     mov x0, x9
     bl print_str
-
     ldp x29, x30, [sp], #64
     ret
