@@ -6,7 +6,7 @@
 **Fecha de entrega:** 28 de diciembre de 2026  
 
 ## 1. Descripción General
-Aplicación de consola desarrollada íntegramente en ensamblador **ARM64 (AArch64)** para Linux, sin librerías estándar de C (`printf`, `malloc`), sin instrucciones de punto flotante (`fmul`, `fadd`) y sin SIMD/NEON. Permite cargar imágenes **BMP de 24 bits sin compresión**, aplicar filtros fotográficos con aritmética de punto fijo y ocultar/extraer mensajes ASCII mediante esteganografía **LSB (Least Significant Bit)**.
+Aplicación de consola desarrollada íntegramente en ensamblador **ARM64 (AArch64)** para Linux, sin librerías estándar de C (`printf`, `malloc`), sin instrucciones de punto flotante (`fmul`, `fadd`) y sin SIMD/NEON. Permite cargar imágenes en formato BMP, aplicar filtros fotográficos con aritmética de punto fijo y ocultar/extraer mensajes ASCII mediante esteganografía LSB.
 
 ## 2. Arquitectura y Módulos
 El código está estructurado en módulos independientes que cumplen con la convención de llamadas **AAPCS64** (`x0–x7` para argumentos, preservación de `x19–x28`, `x29` y `x30` en el stack):
