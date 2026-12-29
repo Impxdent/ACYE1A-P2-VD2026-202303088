@@ -60,6 +60,7 @@ read_line:
     cmp x0, #0
     ble read_end
     mov x20, #0             // indice
+
 read_loop:
     cmp x20, x0
     bge read_put_null
@@ -70,9 +71,11 @@ read_loop:
     beq read_put_null
     add x20, x20, #1
     b read_loop
+
 read_put_null:
     strb wzr, [x19, x20]    // cierra cadena con '\0'
     mov x0, x20             // devuelve largo
+
 read_end:
     ldp x19, x20, [sp, #16]
     ldp x29, x30, [sp], #32
@@ -90,9 +93,11 @@ print_int:
     bge int_positive
     mov x10, #1
     neg x0, x0
+
 int_positive:
     mov x11, #10
     cbz x0, int_zero
+
 int_loop:
     udiv x12, x0, x11
     msub x13, x12, x11, x0  // residuo = x0 - x12 * 10
@@ -102,15 +107,18 @@ int_loop:
     mov x0, x12
     cbnz x0, int_loop
     b int_sign
+
 int_zero:
     mov w13, #'0'
     sub x9, x9, #1
     strb w13, [x9]
+
 int_sign:
     cbz x10, int_print
     mov w13, #'-'
     sub x9, x9, #1
     strb w13, [x9]
+    
 int_print:
     mov x0, x9
     bl print_str

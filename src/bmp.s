@@ -28,10 +28,12 @@ load_and_validate_bmp:
     mov x19, x0             // ruta
     mov x20, x1             // buffer
     mov x21, x2             // max bytes
+
     // revisa que la ruta sea absoluta
     ldrb w3, [x19]
     cmp w3, #'/'
     bne err_abs
+
     // abre el archivo solo lectura
     mov x0, #-100
     mov x1, x19
@@ -42,6 +44,7 @@ load_and_validate_bmp:
     cmp x0, #0
     blt err_open
     mov x22, x0             // fd
+
     // lee el archivo al buffer
     mov x0, x22
     mov x1, x20
@@ -49,12 +52,14 @@ load_and_validate_bmp:
     mov x8, #63
     svc #0
     mov x19, x0             // bytes leidos
+
     // cierra el archivo
     mov x0, x22
     mov x8, #57
     svc #0
     cmp x19, #54
     blt err_size
+
     // revisa firma BM al inicio
     ldrb w3, [x20, #0]
     cmp w3, #'B'
@@ -62,14 +67,17 @@ load_and_validate_bmp:
     ldrb w3, [x20, #1]
     cmp w3, #'M'
     bne err_bm
+
     // revisa que sea de 24 bpp en offset 0x1C
     ldrh w3, [x20, #0x1C]
     cmp w3, #24
     bne err_bpp
+
     // revisa que no tenga compresion en offset 0x1E
     ldr w3, [x20, #0x1E]
     cmp w3, #0
     bne err_comp
+
     // revisa ancho y alto validos en 0x12 y 0x16
     ldr w3, [x20, #0x12]
     cmp w3, #0
@@ -81,40 +89,48 @@ load_and_validate_bmp:
     bl print_str
     mov x0, x19             // devuelve bytes leidos
     b end_load
+
 err_abs:
     ldr x0, =msg_err_abs
     bl print_str
     mov x0, #-1
     b end_load
+
 err_open:
     ldr x0, =msg_err_open
     bl print_str
     mov x0, #-1
     b end_load
+
 err_size:
     ldr x0, =msg_err_size
     bl print_str
     mov x0, #-1
     b end_load
+
 err_bm:
     ldr x0, =msg_err_bm
     bl print_str
     mov x0, #-1
     b end_load
+
 err_bpp:
     ldr x0, =msg_err_bpp
     bl print_str
     mov x0, #-1
     b end_load
+
 err_comp:
     ldr x0, =msg_err_comp
     bl print_str
     mov x0, #-1
     b end_load
+
 err_dim:
     ldr x0, =msg_err_dim
     bl print_str
     mov x0, #-1
+
 end_load:
     ldp x21, x22, [sp, #32]
     ldp x19, x20, [sp, #16]
@@ -131,6 +147,7 @@ bmp_get_info:
     cmp x2, #0
     bge calc_stride
     neg x2, x2              // lo pasa a positivo
+
 calc_stride:
     // alinea cada fila a multiplo de 4 bytes
     mov x3, #3
@@ -149,7 +166,8 @@ save_bmp:
     stp x21, x22, [sp, #32]
     mov x19, x0             // ruta
     mov x20, x1             // buffer
-    mov x21, x2             // tamano
+    mov x21, x2             // tamaño
+
     // abre o crea el archivo en modo escritura
     mov x0, #-100
     mov x1, x19
@@ -160,12 +178,14 @@ save_bmp:
     cmp x0, #0
     blt save_err
     mov x22, x0
+
     // escribe todo el buffer
     mov x0, x22
     mov x1, x20
     mov x2, x21
     mov x8, #64
     svc #0
+
     // cierra el archivo
     mov x0, x22
     mov x8, #57
@@ -178,10 +198,12 @@ save_bmp:
     bl print_str
     mov x0, #0
     b save_end
+
 save_err:
     ldr x0, =msg_err_write
     bl print_str
     mov x0, #-1
+    
 save_end:
     ldp x21, x22, [sp, #32]
     ldp x19, x20, [sp, #16]

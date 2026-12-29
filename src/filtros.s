@@ -1,5 +1,5 @@
 .data
-msg_px0_hdr:    .asciz "\n--- Calculo paso a paso del Primer Pixel ---\n"
+msg_px0_hdr:    .asciz "\nCalculo paso a paso del primer pixel \n"
 msg_orig:       .asciz "RGB original -> R="
 msg_g:          .asciz ", G="
 msg_b:          .asciz ", B="
@@ -45,6 +45,7 @@ apply_sepia:
     mov x21, x2             // tamano
     // copia todo el archivo con cabecera y padding
     mov x3, #0
+
 sepia_copy:
     cmp x3, x21
     bge sepia_info
@@ -52,6 +53,7 @@ sepia_copy:
     strb w4, [x20, x3]
     add x3, x3, #1
     b sepia_copy
+
 sepia_info:
     mov x0, x20
     bl bmp_get_info
@@ -60,12 +62,14 @@ sepia_info:
     mov x24, x2             // alto
     mov x25, x3             // stride
     mov x26, #0             // fila
+
 sepia_row:
     cmp x26, x24
     bge sepia_done
     mul x27, x26, x25
     add x27, x27, x22       // inicio de fila en bytes
     mov x28, #0             // columna
+
 sepia_col:
     cmp x28, x23
     bge sepia_next_row
@@ -73,6 +77,7 @@ sepia_col:
     ldrb w10, [x9, #0]      // B
     ldrb w11, [x9, #1]      // G
     ldrb w12, [x9, #2]      // R
+
     // calcula R' con redondeo +512 y shift 10
     mov w13, #402
     mul w13, w13, w12
@@ -84,6 +89,7 @@ sepia_col:
     add w13, w13, w14
     add w13, w13, #512
     lsr w13, w13, #10
+
     // calcula G' con redondeo +512 y shift 10
     mov w14, #357
     mul w14, w14, w12
@@ -95,6 +101,7 @@ sepia_col:
     add w14, w14, w15
     add w14, w14, #512
     lsr w14, w14, #10
+
     // calcula B' con redondeo +512 y shift 10
     mov w15, #279
     mul w15, w15, w12
@@ -106,6 +113,7 @@ sepia_col:
     add w15, w15, w16
     add w15, w15, #512
     lsr w15, w15, #10
+
     // evita que se pasen de 255 o bajen de 0
     mov w0, w13
     bl clamp_byte
@@ -116,6 +124,7 @@ sepia_col:
     mov w0, w15
     bl clamp_byte
     mov w15, w0
+
     // imprime el primer pixel
     cbnz x26, sepia_save
     cbnz x28, sepia_save
@@ -153,6 +162,7 @@ sepia_col:
     ldp x14, x15, [sp], #16
     ldp x12, x13, [sp, #16]
     ldp x10, x11, [sp], #32
+
 sepia_save:
     // guarda en orden B G R
     add x9, x20, x27
@@ -162,9 +172,11 @@ sepia_save:
     add x27, x27, #3
     add x28, x28, #1
     b sepia_col
+
 sepia_next_row:
     add x26, x26, #1
     b sepia_row
+
 sepia_done:
     ldp x27, x28, [sp, #80]
     ldp x25, x26, [sp, #64]
@@ -188,6 +200,7 @@ apply_grayscale:
     mov x20, x1
     mov x21, x2
     mov x3, #0
+
 gris_copy:
     cmp x3, x21
     bge gris_info
@@ -195,6 +208,7 @@ gris_copy:
     strb w4, [x20, x3]
     add x3, x3, #1
     b gris_copy
+
 gris_info:
     mov x0, x20
     bl bmp_get_info
@@ -203,12 +217,14 @@ gris_info:
     mov x24, x2
     mov x25, x3
     mov x26, #0
+
 gris_row:
     cmp x26, x24
     bge gris_done
     mul x27, x26, x25
     add x27, x27, x22
     mov x28, #0
+
 gris_col:
     cmp x28, x23
     bge gris_next_row
@@ -216,6 +232,7 @@ gris_col:
     ldrb w10, [x9, #0]      // B
     ldrb w11, [x9, #1]      // G
     ldrb w12, [x9, #2]      // R
+
     // calcula Y con 306*R + 601*G + 117*B + 512 y shift 10
     mov w13, #306
     mul w13, w13, w12
@@ -227,6 +244,7 @@ gris_col:
     add w13, w13, w14
     add w13, w13, #512
     lsr w13, w13, #10
+
     // imprime el primer pixel
     cbnz x26, gris_save
     cbnz x28, gris_save
@@ -254,6 +272,7 @@ gris_col:
     bl print_str
     ldp x12, x13, [sp, #16]
     ldp x10, x11, [sp], #32
+
 gris_save:
     add x9, x20, x27
     strb w13, [x9, #0]
@@ -262,9 +281,11 @@ gris_save:
     add x27, x27, #3
     add x28, x28, #1
     b gris_col
+
 gris_next_row:
     add x26, x26, #1
     b gris_row
+
 gris_done:
     ldp x27, x28, [sp, #80]
     ldp x25, x26, [sp, #64]
@@ -288,6 +309,7 @@ apply_negative:
     mov x20, x1
     mov x21, x2
     mov x3, #0
+
 neg_copy:
     cmp x3, x21
     bge neg_info
@@ -295,6 +317,7 @@ neg_copy:
     strb w4, [x20, x3]
     add x3, x3, #1
     b neg_copy
+
 neg_info:
     mov x0, x20
     bl bmp_get_info
@@ -303,12 +326,14 @@ neg_info:
     mov x24, x2
     mov x25, x3
     mov x26, #0
+
 neg_row:
     cmp x26, x24
     bge neg_done
     mul x27, x26, x25
     add x27, x27, x22
     mov x28, #0
+
 neg_col:
     cmp x28, x23
     bge neg_next_row
@@ -319,6 +344,7 @@ neg_col:
     eor w13, w12, #0xFF     // R'
     eor w14, w11, #0xFF     // G'
     eor w15, w10, #0xFF     // B'
+
     // imprime el primer pixel
     cbnz x26, neg_save
     cbnz x28, neg_save
@@ -356,6 +382,7 @@ neg_col:
     ldp x14, x15, [sp], #16
     ldp x12, x13, [sp, #16]
     ldp x10, x11, [sp], #32
+
 neg_save:
     add x9, x20, x27
     strb w15, [x9, #0]
@@ -364,9 +391,11 @@ neg_save:
     add x27, x27, #3
     add x28, x28, #1
     b neg_col
+
 neg_next_row:
     add x26, x26, #1
     b neg_row
+    
 neg_done:
     ldp x27, x28, [sp, #80]
     ldp x25, x26, [sp, #64]

@@ -1,10 +1,18 @@
 .data
-msg_ask_path:   .asciz "\nIngrese la ruta absoluta del archivo BMP: "
-msg_ask_out:    .asciz "Ingrese la ruta absoluta del archivo BMP de salida: "
+msg_ask_path:   .asciz "\nIngrese la ruta del archivo BMP: "
+msg_ask_out:    .asciz "Ingrese la ruta del archivo BMP de salida: "
 msg_ask_msg:    .asciz "Ingrese el mensaje ASCII a ocultar: "
-msg_menu:       .asciz "\n==== MENU PRINCIPAL ====\n1. Aplicar filtro sepia\n2. Aplicar escala de grises\n3. Aplicar negativo fotografico\n4. Ocultar mensaje en la imagen\n5. Extraer mensaje de la imagen\n6. Salir\n========================\nSeleccione una opcion: "
-msg_inv_opt:    .asciz "Opcion invalida. Intente de nuevo.\n"
-msg_bye:        .asciz "Saliendo del programa...\n"
+msg_menu:       .asciz "\n==== MENU PRINCIPAL ====\n
+                        1. Aplicar filtro sepia\n
+                        2. Aplicar escala de grises\n
+                        3. Aplicar negativo fotografico\n
+                        4. Ocultar mensaje en la imagen\n
+                        5. Extraer mensaje de la imagen\n
+                        6. Salir\n
+                        ========================\n
+                        Seleccione una opcion: "
+msg_inv_opt:    .asciz "Opcion invalida\n"
+msg_bye:        .asciz "Fin del programa\n"
 
 .bss
 .align 4
@@ -34,7 +42,8 @@ ask_input:
     bl load_and_validate_bmp
     cmp x0, #0
     blt ask_input
-    mov x19, x0             // guarda tamano del archivo bmp
+    mov x19, x0             // guarda tamaño del archivo bmp
+
 menu_loop:
     ldr x0, =msg_menu
     bl print_str
@@ -58,24 +67,28 @@ menu_loop:
     ldr x0, =msg_inv_opt
     bl print_str
     b menu_loop
+
 opt_sepia:
     ldr x0, =img_src
     ldr x1, =img_dst
     mov x2, x19
     bl apply_sepia
     b ask_and_save
+
 opt_gris:
     ldr x0, =img_src
     ldr x1, =img_dst
     mov x2, x19
     bl apply_grayscale
     b ask_and_save
+
 opt_neg:
     ldr x0, =img_src
     ldr x1, =img_dst
     mov x2, x19
     bl apply_negative
     b ask_and_save
+
 opt_hide:
     ldr x0, =msg_ask_msg
     bl print_str
@@ -91,11 +104,13 @@ opt_hide:
     cmp x0, #0
     blt menu_loop
     b ask_and_save
+
 opt_extract:
     ldr x0, =img_src
     ldr x1, =ext_buf
     bl extract_message
     b menu_loop
+
 ask_and_save:
     ldr x0, =msg_ask_out
     bl print_str
@@ -107,6 +122,7 @@ ask_and_save:
     mov x2, x19
     bl save_bmp
     b menu_loop
+    
 opt_exit:
     ldr x0, =msg_bye
     bl print_str
